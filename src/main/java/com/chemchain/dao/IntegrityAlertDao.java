@@ -1,6 +1,8 @@
 package com.chemchain.dao;
 
 import com.chemchain.model.IntegrityAlert;
+import com.chemchain.model.enums.AlertSeverity;
+import com.chemchain.model.enums.AlertType;
 
 import java.sql.Connection;
 import java.time.LocalDateTime;
@@ -22,6 +24,10 @@ public interface IntegrityAlertDao {
     List<IntegrityAlert> findBySampleId(long sampleId);
 
     List<IntegrityAlert> findAll(Boolean resolvedFilter);
+
+    List<IntegrityAlert> findByFilters(AlertSeverity severity, AlertType alertType, Boolean resolvedFilter);
+
+    boolean existsOpenAlert(Connection conn, long sampleId, AlertType alertType);
 
     boolean resolve(long alertId, String resolvedBy, LocalDateTime resolvedAt);
 }

@@ -97,17 +97,38 @@ public class JdbcIntegrityAlertDao implements IntegrityAlertDao {
 
     @Override
     public List<IntegrityAlert> findAll(Boolean resolvedFilter) {
-        StringBuilder sql = new StringBuilder(SELECT_COLUMNS);
+        return findByFilters(null, null, resolvedFilter);
+    }
+
+    @Override
+    public List<IntegrityAlert> findByFilters(AlertSeverity severity, AlertType alertType, Boolean resolvedFilter) {
+        StringBuilder sql = new StringBuilder(SELECT_COLUMNS).append(" WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+
+        if (severity != null) {
+            sql.append(" AND severity = ?");
+            params.add(severity.name());
+        }
+        if (alertType != null) {
+            sql.append(" AND alert_type = ?");
+            params.add(alertType.name());
+        }
         if (resolvedFilter != null) {
-            sql.append(" WHERE resolved = ?");
+            sql.append(" AND resolved = ?");
+            params.add(resolvedFilter);
         }
         sql.append(" ORDER BY resolved ASC, created_at DESC, id DESC");
 
         List<IntegrityAlert> alerts = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-            if (resolvedFilter != null) {
-                ps.setBoolean(1, resolvedFilter);
+            for (int i = 0; i < params.size(); i++) {
+                Object param = params.get(i);
+                if (param instanceof Boolean boolVal) {
+                    ps.setBoolean(i + 1, boolVal);
+                } else {
+                    ps.setString(i + 1, param.toString());
+                }
             }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -116,7 +137,21 @@ public class JdbcIntegrityAlertDao implements IntegrityAlertDao {
             }
             return alerts;
         } catch (SQLException ex) {
-            throw new DaoException("Failed to list integrity alerts", ex);
+            throw new DaoException("Failed to filter integrity alerts", ex);
+        }
+    }
+
+    @Override
+    public boolean existsOpenAlert(Connection conn, long sampleId, AlertType alertType) {
+        String sql = "SELECT 1 FROM integrity_alerts WHERE sample_id = ? AND alert_type = ? AND resolved = FALSE LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, sampleId);
+            ps.setString(2, alertType.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            throw new DaoException("Failed checking existing open alerts for sample id=" + sampleId, ex);
         }
     }
 
