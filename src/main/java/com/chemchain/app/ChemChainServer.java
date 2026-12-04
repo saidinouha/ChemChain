@@ -13,40 +13,71 @@ import com.chemchain.dao.jdbc.JdbcIntegrityAlertDao;
 import com.chemchain.dao.jdbc.JdbcIntegrityReadingDao;
 import com.chemchain.dao.jdbc.SqlScriptRunner;
 import com.chemchain.dao.jdbc.TransactionManager;
+import com.chemchain.integration.soap.ChemChainSoapEndpoint;
+import com.chemchain.integration.xml.SampleManifestService;
 import com.chemchain.service.AlertService;
 import com.chemchain.service.CustodyService;
 import com.chemchain.service.FacilityService;
 import com.chemchain.service.IntegrityMonitoringService;
 import com.chemchain.service.SampleService;
 import jakarta.ws.rs.core.UriBuilder;
+import jakarta.xml.ws.Endpoint;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.grizzly.http.server.NetworkListener;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
 
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.URI;
 
 /**
- * Embedded server lifecycle manager wiring database connectivity, DAOs, services, and Jersey/Grizzly REST API.
+ * Embedded server lifecycle manager wiring database connectivity, DAOs, services,
+ * Jersey/Grizzly REST API, and JAX-WS/Metro SOAP endpoint.
  */
 public class ChemChainServer implements AutoCloseable {
 
-    private final DatabaseManager databaseManager;
-    private final HttpServer httpServer;
-    private final URI restBaseUri;
+    public static final String SOAP_PATH = "/soap/ChemChainService";
 
-    private ChemChainServer(DatabaseManager databaseManager, HttpServer httpServer, URI restBaseUri) {
+    private final DatabaseManager databaseManager;
+    private final HttpServer restHttpServer;
+    private final URI restBaseUri;
+    private final com.sun.net.httpserver.HttpServer soapHttpServer;
+    private final Endpoint soapEndpoint;
+    private final URI soapEndpointUri;
+
+    private ChemChainServer(DatabaseManager databaseManager,
+                            HttpServer restHttpServer,
+                            URI restBaseUri,
+                            com.sun.net.httpserver.HttpServer soapHttpServer,
+                            Endpoint soapEndpoint,
+                            URI soapEndpointUri) {
         this.databaseManager = databaseManager;
-        this.httpServer = httpServer;
+        this.restHttpServer = restHttpServer;
         this.restBaseUri = restBaseUri;
+        this.soapHttpServer = soapHttpServer;
+        this.soapEndpoint = soapEndpoint;
+        this.soapEndpointUri = soapEndpointUri;
     }
 
     public static ChemChainServer start(AppConfig config) {
-        return start(config, config.getRestHost(), config.getRestPort());
+        return start(config, config.getRestHost(), config.getRestPort(),
+                config.getSoapHost(), config.getSoapPort());
     }
 
-    public static ChemChainServer start(AppConfig config, String host, int port) {
+    public static ChemChainServer start(AppConfig config, String restHost, int restPort) {
+        return start(config, restHost, restPort, restHost, 0);
+    }
+
+    public static ChemChainServer start(AppConfig config,
+                                        String restHost,
+                                        int restPort,
+                                        String soapHost,
+                                        int soapPort) {
         DatabaseManager db = new DatabaseManager(config);
+        HttpServer restServer = null;
+        com.sun.net.httpserver.HttpServer soapServer = null;
+        Endpoint soapEndpoint = null;
+
         try {
             new SqlScriptRunner(db.getDataSource()).initializeSchemaAndSeedIfEmpty();
 
@@ -64,31 +95,57 @@ public class ChemChainServer implements AutoCloseable {
             IntegrityMonitoringService monitoringService = new IntegrityMonitoringService(
                     readingDao, alertDao, sampleDao, facilityDao, txManager);
             AlertService alertService = new AlertService(alertDao, sampleDao);
+            SampleManifestService manifestService = new SampleManifestService(
+                    sampleService, facilityService, custodyService, monitoringService, alertService);
 
+            // 1. Start Grizzly + Jersey REST server
             RestApplicationConfig restConfig = new RestApplicationConfig(
                     facilityService, sampleService, custodyService, monitoringService, alertService);
+            URI requestedRestUri = UriBuilder.fromUri("http://" + restHost + "/api")
+                    .port(restPort)
+                    .build();
+            restServer = GrizzlyHttpServerFactory.createHttpServer(requestedRestUri, restConfig, false);
+            restServer.start();
 
-            URI requestedUri = UriBuilder.fromUri("http://" + host + "/api")
-                    .port(port)
+            int boundRestPort = resolveBoundRestPort(restServer, restPort);
+            String restClientHost = "0.0.0.0".equals(restHost) ? "localhost" : restHost;
+            URI actualRestUri = UriBuilder.fromUri("http://" + restClientHost + "/api")
+                    .port(boundRestPort)
                     .build();
 
-            HttpServer server = GrizzlyHttpServerFactory.createHttpServer(requestedUri, restConfig, false);
-            server.start();
+            // 2. Start JAX-WS / Metro SOAP endpoint on its dedicated HTTP server
+            soapServer = com.sun.net.httpserver.HttpServer.create(new InetSocketAddress(soapHost, soapPort), 0);
+            soapServer.start();
+            int boundSoapPort = soapServer.getAddress().getPort();
+            String soapClientHost = "0.0.0.0".equals(soapHost) ? "localhost" : soapHost;
 
-            int boundPort = resolveBoundPort(server, port);
-            String clientHost = "0.0.0.0".equals(host) ? "localhost" : host;
-            URI actualUri = UriBuilder.fromUri("http://" + clientHost + "/api")
-                    .port(boundPort)
-                    .build();
+            ChemChainSoapEndpoint endpointImpl = new ChemChainSoapEndpoint(
+                    sampleService, monitoringService, manifestService);
+            soapEndpoint = Endpoint.create(endpointImpl);
+            soapEndpoint.publish(soapServer.createContext(SOAP_PATH));
 
-            return new ChemChainServer(db, server, actualUri);
+            URI actualSoapUri = URI.create("http://" + soapClientHost + ":" + boundSoapPort + SOAP_PATH);
+
+            return new ChemChainServer(db, restServer, actualRestUri, soapServer, soapEndpoint, actualSoapUri);
         } catch (IOException | RuntimeException ex) {
+            if (soapEndpoint != null) {
+                try {
+                    soapEndpoint.stop();
+                } catch (RuntimeException ignored) {
+                }
+            }
+            if (soapServer != null) {
+                soapServer.stop(0);
+            }
+            if (restServer != null) {
+                restServer.shutdownNow();
+            }
             db.close();
-            throw new IllegalStateException("Failed to start ChemChain REST server", ex);
+            throw new IllegalStateException("Failed to start ChemChain server", ex);
         }
     }
 
-    private static int resolveBoundPort(HttpServer server, int fallbackPort) {
+    private static int resolveBoundRestPort(HttpServer server, int fallbackPort) {
         for (NetworkListener listener : server.getListeners()) {
             return listener.getPort();
         }
@@ -99,6 +156,14 @@ public class ChemChainServer implements AutoCloseable {
         return restBaseUri;
     }
 
+    public URI getSoapEndpointUri() {
+        return soapEndpointUri;
+    }
+
+    public URI getSoapWsdlUri() {
+        return URI.create(soapEndpointUri + "?wsdl");
+    }
+
     public DatabaseManager getDatabaseManager() {
         return databaseManager;
     }
@@ -106,9 +171,21 @@ public class ChemChainServer implements AutoCloseable {
     @Override
     public void close() {
         try {
-            httpServer.shutdownNow();
+            if (soapEndpoint != null) {
+                soapEndpoint.stop();
+            }
         } finally {
-            databaseManager.close();
+            try {
+                if (soapHttpServer != null) {
+                    soapHttpServer.stop(0);
+                }
+            } finally {
+                try {
+                    restHttpServer.shutdownNow();
+                } finally {
+                    databaseManager.close();
+                }
+            }
         }
     }
 }

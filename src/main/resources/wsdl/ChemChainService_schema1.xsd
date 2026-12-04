@@ -1,0 +1,123 @@
+﻿<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is XML-WS Runtime 4.0.3 git-revision#a57c222. --><xs:schema xmlns:tns="http://chemchain.com/soap/v1" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://chemchain.com/soap/v1">
+
+<xs:element name="ChemChainFault" nillable="true" type="tns:SoapFaultInfo"/>
+
+<xs:element name="getSampleManifest" type="tns:getSampleManifest"/>
+
+<xs:element name="getSampleManifestResponse" type="tns:getSampleManifestResponse"/>
+
+<xs:element name="registerExternalSample" type="tns:registerExternalSample"/>
+
+<xs:element name="registerExternalSampleResponse" type="tns:registerExternalSampleResponse"/>
+
+<xs:element name="submitIntegrityReading" type="tns:submitIntegrityReading"/>
+
+<xs:element name="submitIntegrityReadingResponse" type="tns:submitIntegrityReadingResponse"/>
+
+<xs:complexType name="getSampleManifest">
+<xs:sequence>
+<xs:element name="request" type="tns:GetSampleManifestRequest" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="GetSampleManifestRequest">
+<xs:sequence>
+<xs:element name="sampleId" type="xs:long" minOccurs="0"/>
+<xs:element name="sampleCode" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getSampleManifestResponse">
+<xs:sequence>
+<xs:element name="getSampleManifestResponse" type="tns:SampleManifestResult" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="SampleManifestResult">
+<xs:sequence>
+<xs:element name="sampleCode" type="xs:string"/>
+<xs:element name="schemaVersion" type="xs:string"/>
+<xs:element name="manifestXml" type="xs:string"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="SoapFaultInfo">
+<xs:sequence>
+<xs:element name="errorCode" type="xs:string"/>
+<xs:element name="message" type="xs:string"/>
+<xs:element name="timestamp" type="xs:string"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="registerExternalSample">
+<xs:sequence>
+<xs:element name="request" type="tns:RegisterSampleRequest" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="RegisterSampleRequest">
+<xs:sequence>
+<xs:element name="sampleCode" type="xs:string"/>
+<xs:element name="chemicalName" type="xs:string"/>
+<xs:element name="casNumber" type="xs:string"/>
+<xs:element name="batchNumber" type="xs:string"/>
+<xs:element name="hazardClass" type="xs:string"/>
+<xs:element name="quantity" type="xs:decimal"/>
+<xs:element name="unit" type="xs:string"/>
+<xs:element name="minTempC" type="xs:decimal"/>
+<xs:element name="maxTempC" type="xs:decimal"/>
+<xs:element name="maxHumidityPct" type="xs:decimal"/>
+<xs:element name="initialFacilityId" type="xs:long"/>
+<xs:element name="handlerName" type="xs:string"/>
+<xs:element name="sealNumber" type="xs:string"/>
+<xs:element name="notes" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="registerExternalSampleResponse">
+<xs:sequence>
+<xs:element name="registerSampleResponse" type="tns:RegisterSampleResult" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="RegisterSampleResult">
+<xs:sequence>
+<xs:element name="sampleId" type="xs:long"/>
+<xs:element name="sampleCode" type="xs:string"/>
+<xs:element name="status" type="xs:string"/>
+<xs:element name="message" type="xs:string"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="submitIntegrityReading">
+<xs:sequence>
+<xs:element name="request" type="tns:SubmitReadingRequest" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="SubmitReadingRequest">
+<xs:sequence>
+<xs:element name="sampleId" type="xs:long"/>
+<xs:element name="facilityId" type="xs:long" minOccurs="0"/>
+<xs:element name="sensorId" type="xs:string"/>
+<xs:element name="temperatureC" type="xs:decimal"/>
+<xs:element name="humidityPct" type="xs:decimal"/>
+<xs:element name="sealIntact" type="xs:boolean"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="submitIntegrityReadingResponse">
+<xs:sequence>
+<xs:element name="submitReadingResponse" type="tns:SubmitReadingResult" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="SubmitReadingResult">
+<xs:sequence>
+<xs:element name="readingId" type="xs:long"/>
+<xs:element name="sampleId" type="xs:long"/>
+<xs:element name="integrityStatus" type="xs:string"/>
+<xs:element name="message" type="xs:string"/>
+</xs:sequence>
+</xs:complexType>
+</xs:schema>

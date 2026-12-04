@@ -25,6 +25,7 @@ public class ChemChainApplication {
 
         LOGGER.info("ChemChain REST API started (Java {}) at {}",
                 Runtime.version(), server.getRestBaseUri());
+        LOGGER.info("ChemChain SOAP WSDL available at {}", server.getSoapWsdlUri());
         shutdownLatch.await();
     }
 }
