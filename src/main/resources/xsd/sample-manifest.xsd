@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:cc="http://chemchain.com/xml/manifest/v1"
+           targetNamespace="http://chemchain.com/xml/manifest/v1"
+           elementFormDefault="qualified">
+
+    <xs:element name="SampleManifest" type="cc:SampleManifestType"/>
+
+    <xs:complexType name="SampleManifestType">
+        <xs:sequence>
+            <xs:element name="generatedAt" type="xs:dateTime"/>
+            <xs:element name="sample" type="cc:SampleInfoType"/>
+            <xs:element name="currentFacility" type="cc:FacilityInfoType"/>
+            <xs:element name="custodyHistory" type="cc:CustodyHistoryType"/>
+            <xs:element name="integrityReadings" type="cc:IntegrityReadingsType"/>
+            <xs:element name="integrityAlerts" type="cc:IntegrityAlertsType"/>
+        </xs:sequence>
+        <xs:attribute name="schemaVersion" type="xs:string" use="required"/>
+    </xs:complexType>
+
+    <xs:complexType name="SampleInfoType">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long" minOccurs="0"/>
+            <xs:element name="sampleCode" type="xs:string"/>
+            <xs:element name="chemicalName" type="xs:string"/>
+            <xs:element name="casNumber" type="xs:string"/>
+            <xs:element name="batchNumber" type="xs:string"/>
+            <xs:element name="hazardClass" type="cc:HazardClassEnum"/>
+            <xs:element name="quantity" type="xs:decimal"/>
+            <xs:element name="unit" type="xs:string"/>
+            <xs:element name="minTempC" type="xs:decimal"/>
+            <xs:element name="maxTempC" type="xs:decimal"/>
+            <xs:element name="maxHumidityPct" type="xs:decimal"/>
+            <xs:element name="status" type="cc:SampleStatusEnum"/>
+            <xs:element name="createdAt" type="xs:dateTime" minOccurs="0"/>
+            <xs:element name="updatedAt" type="xs:dateTime" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="FacilityInfoType">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long" minOccurs="0"/>
+            <xs:element name="code" type="xs:string"/>
+            <xs:element name="name" type="xs:string"/>
+            <xs:element name="facilityType" type="cc:FacilityTypeEnum"/>
+            <xs:element name="location" type="xs:string"/>
+            <xs:element name="contactEmail" type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="CustodyHistoryType">
+        <xs:sequence>
+            <xs:element name="custodyEvent" type="cc:CustodyEventInfoType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="CustodyEventInfoType">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long" minOccurs="0"/>
+            <xs:element name="eventTimestamp" type="xs:dateTime"/>
+            <xs:element name="actionType" type="cc:CustodyActionEnum"/>
+            <xs:element name="fromFacilityCode" type="xs:string" minOccurs="0"/>
+            <xs:element name="fromFacilityName" type="xs:string" minOccurs="0"/>
+            <xs:element name="toFacilityCode" type="xs:string"/>
+            <xs:element name="toFacilityName" type="xs:string"/>
+            <xs:element name="handlerName" type="xs:string"/>
+            <xs:element name="sealNumber" type="xs:string"/>
+            <xs:element name="sealIntact" type="xs:boolean"/>
+            <xs:element name="notes" type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="IntegrityReadingsType">
+        <xs:sequence>
+            <xs:element name="reading" type="cc:IntegrityReadingInfoType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="IntegrityReadingInfoType">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long" minOccurs="0"/>
+            <xs:element name="recordedAt" type="xs:dateTime"/>
+            <xs:element name="sensorId" type="xs:string"/>
+            <xs:element name="facilityCode" type="xs:string" minOccurs="0"/>
+            <xs:element name="temperatureC" type="xs:decimal"/>
+            <xs:element name="humidityPct" type="xs:decimal"/>
+            <xs:element name="sealIntact" type="xs:boolean"/>
+            <xs:element name="integrityStatus" type="cc:IntegrityStatusEnum"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="IntegrityAlertsType">
+        <xs:sequence>
+            <xs:element name="alert" type="cc:IntegrityAlertInfoType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="IntegrityAlertInfoType">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long" minOccurs="0"/>
+            <xs:element name="alertType" type="cc:AlertTypeEnum"/>
+            <xs:element name="severity" type="cc:AlertSeverityEnum"/>
+            <xs:element name="message" type="xs:string"/>
+            <xs:element name="createdAt" type="xs:dateTime"/>
+            <xs:element name="resolved" type="xs:boolean"/>
+            <xs:element name="resolvedBy" type="xs:string" minOccurs="0"/>
+            <xs:element name="resolvedAt" type="xs:dateTime" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:simpleType name="HazardClassEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="FLAMMABLE"/>
+            <xs:enumeration value="TOXIC"/>
+            <xs:enumeration value="CORROSIVE"/>
+            <xs:enumeration value="OXIDIZER"/>
+            <xs:enumeration value="REACTIVE"/>
+            <xs:enumeration value="NON_HAZARDOUS"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="SampleStatusEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="REGISTERED"/>
+            <xs:enumeration value="IN_STORAGE"/>
+            <xs:enumeration value="IN_TRANSIT"/>
+            <xs:enumeration value="QUARANTINED"/>
+            <xs:enumeration value="COMPROMISED"/>
+            <xs:enumeration value="DISPOSED"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="FacilityTypeEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="SYNTHESIS_LAB"/>
+            <xs:enumeration value="TESTING_LAB"/>
+            <xs:enumeration value="STORAGE_VAULT"/>
+            <xs:enumeration value="TRANSIT_HUB"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="CustodyActionEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="REGISTERED"/>
+            <xs:enumeration value="DISPATCHED"/>
+            <xs:enumeration value="RECEIVED"/>
+            <xs:enumeration value="TRANSFERRED"/>
+            <xs:enumeration value="INSPECTED"/>
+            <xs:enumeration value="QUARANTINED"/>
+            <xs:enumeration value="DISPOSED"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="IntegrityStatusEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="OK"/>
+            <xs:enumeration value="WARNING"/>
+            <xs:enumeration value="BREACH"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="AlertTypeEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="TEMPERATURE_EXCURSION"/>
+            <xs:enumeration value="HUMIDITY_EXCURSION"/>
+            <xs:enumeration value="SEAL_TAMPERED"/>
+            <xs:enumeration value="CUSTODY_DISCREPANCY"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="AlertSeverityEnum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="LOW"/>
+            <xs:enumeration value="MEDIUM"/>
+            <xs:enumeration value="HIGH"/>
+            <xs:enumeration value="CRITICAL"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+</xs:schema>
