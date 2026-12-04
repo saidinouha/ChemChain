@@ -293,6 +293,44 @@ class RestApiIntegrationTest {
         assertEquals("QA Lead", resolvedNode.get("resolvedBy").asText());
 
         assertEquals(409, put("/alerts/" + alertId + "/resolve", "{\"resolvedBy\":\"QA Lead\"}").statusCode());
+
+        // 4. Retrieve XML manifest via REST -> 200 application/xml, and 404 for missing sample
+        HttpRequest xmlReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/samples/" + sampleId + "/manifest"))
+                .header("Accept", "application/xml")
+                .GET()
+                .build();
+        HttpResponse<String> xmlRes = client.send(xmlReq, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, xmlRes.statusCode());
+        assertTrue(xmlRes.headers().firstValue("Content-Type").orElse("").contains("application/xml"));
+        assertTrue(xmlRes.body().contains("<SampleManifest"));
+        assertTrue(xmlRes.body().contains(sampleCode));
+
+        HttpRequest missingXmlReq = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/samples/999999/manifest"))
+                .GET()
+                .build();
+        assertEquals(404, client.send(missingXmlReq, HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+
+    @Test
+    void servesStaticFrontendAssetsAtRoot() throws Exception {
+        String rootUrl = baseUrl.replaceFirst("/api$", "/");
+        HttpResponse<String> htmlRes = client.send(
+                HttpRequest.newBuilder().uri(URI.create(rootUrl)).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, htmlRes.statusCode());
+        assertTrue(htmlRes.body().contains("<title>ChemChain"));
+
+        HttpResponse<String> jsRes = client.send(
+                HttpRequest.newBuilder().uri(URI.create(rootUrl + "js/app.js")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, jsRes.statusCode());
+
+        HttpResponse<String> cssRes = client.send(
+                HttpRequest.newBuilder().uri(URI.create(rootUrl + "css/styles.css")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, cssRes.statusCode());
     }
 
     private long createFacility(String code, String type) throws Exception {

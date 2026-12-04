@@ -3,6 +3,8 @@ package com.chemchain.api.rest.resource;
 import com.chemchain.api.rest.dto.DtoMapper;
 import com.chemchain.api.rest.dto.SampleRequest;
 import com.chemchain.api.rest.dto.SampleResponse;
+import com.chemchain.integration.xml.SampleManifestService;
+import com.chemchain.integration.xml.model.SampleManifest;
 import com.chemchain.model.ChemicalSample;
 import com.chemchain.model.enums.HazardClass;
 import com.chemchain.model.enums.SampleStatus;
@@ -34,10 +36,12 @@ import java.util.List;
 public class SampleResource {
 
     private final SampleService sampleService;
+    private final SampleManifestService manifestService;
 
     @Inject
-    public SampleResource(SampleService sampleService) {
+    public SampleResource(SampleService sampleService, SampleManifestService manifestService) {
         this.sampleService = sampleService;
+        this.manifestService = manifestService;
     }
 
     @GET
@@ -62,6 +66,15 @@ public class SampleResource {
     @Path("/code/{sampleCode}")
     public SampleResponse getSampleByCode(@PathParam("sampleCode") String sampleCode) {
         return DtoMapper.toSampleResponse(sampleService.getSampleByCode(sampleCode));
+    }
+
+    @GET
+    @Path("/{id}/manifest")
+    @Produces(MediaType.APPLICATION_XML)
+    public Response getSampleManifestXml(@PathParam("id") long id) {
+        SampleManifest manifest = manifestService.generateManifest(id);
+        String xml = manifestService.marshalToXml(manifest);
+        return Response.ok(xml, MediaType.APPLICATION_XML_TYPE).build();
     }
 
     @POST

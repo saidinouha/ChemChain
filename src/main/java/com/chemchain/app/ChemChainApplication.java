@@ -23,6 +23,8 @@ public class ChemChainApplication {
             shutdownLatch.countDown();
         }, "chemchain-shutdown"));
 
+        String webUrl = server.getRestBaseUri().toString().replaceFirst("/api$", "/");
+        LOGGER.info("ChemChain Web UI available at {}", webUrl);
         LOGGER.info("ChemChain REST API started (Java {}) at {}",
                 Runtime.version(), server.getRestBaseUri());
         LOGGER.info("ChemChain SOAP WSDL available at {}", server.getSoapWsdlUri());

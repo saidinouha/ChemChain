@@ -22,6 +22,7 @@ import com.chemchain.service.IntegrityMonitoringService;
 import com.chemchain.service.SampleService;
 import jakarta.ws.rs.core.UriBuilder;
 import jakarta.xml.ws.Endpoint;
+import org.glassfish.grizzly.http.server.CLStaticHttpHandler;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.grizzly.http.server.NetworkListener;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
@@ -98,13 +99,17 @@ public class ChemChainServer implements AutoCloseable {
             SampleManifestService manifestService = new SampleManifestService(
                     sampleService, facilityService, custodyService, monitoringService, alertService);
 
-            // 1. Start Grizzly + Jersey REST server
+            // 1. Start Grizzly + Jersey REST server + static web UI at /
             RestApplicationConfig restConfig = new RestApplicationConfig(
-                    facilityService, sampleService, custodyService, monitoringService, alertService);
+                    facilityService, sampleService, custodyService, monitoringService, alertService, manifestService);
             URI requestedRestUri = UriBuilder.fromUri("http://" + restHost + "/api")
                     .port(restPort)
                     .build();
             restServer = GrizzlyHttpServerFactory.createHttpServer(requestedRestUri, restConfig, false);
+            CLStaticHttpHandler staticHandler = new CLStaticHttpHandler(
+                    ChemChainServer.class.getClassLoader(), "web/");
+            staticHandler.setFileCacheEnabled(false);
+            restServer.getServerConfiguration().addHttpHandler(staticHandler, "/");
             restServer.start();
 
             int boundRestPort = resolveBoundRestPort(restServer, restPort);

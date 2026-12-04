@@ -12,6 +12,7 @@ import com.chemchain.api.rest.resource.CustodyResource;
 import com.chemchain.api.rest.resource.FacilityResource;
 import com.chemchain.api.rest.resource.ReadingResource;
 import com.chemchain.api.rest.resource.SampleResource;
+import com.chemchain.integration.xml.SampleManifestService;
 import com.chemchain.service.AlertService;
 import com.chemchain.service.CustodyService;
 import com.chemchain.service.FacilityService;
@@ -32,7 +33,8 @@ public class RestApplicationConfig extends ResourceConfig {
                                  SampleService sampleService,
                                  CustodyService custodyService,
                                  IntegrityMonitoringService monitoringService,
-                                 AlertService alertService) {
+                                 AlertService alertService,
+                                 SampleManifestService manifestService) {
         property(ServerProperties.WADL_FEATURE_DISABLE, true);
 
         register(JacksonFeature.withoutExceptionMappers());
@@ -46,6 +48,7 @@ public class RestApplicationConfig extends ResourceConfig {
                 bind(custodyService).to(CustodyService.class);
                 bind(monitoringService).to(IntegrityMonitoringService.class);
                 bind(alertService).to(AlertService.class);
+                bind(manifestService).to(SampleManifestService.class);
             }
         });
 
